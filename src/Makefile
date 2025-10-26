@@ -2,7 +2,6 @@ NASM = nasm
 CPPFLAGS = -nostdinc -Iinclude
 CFLAGS = -Wall -Wextra -fno-PIC -fno-stack-protector -fno-builtin
 # Remove the line below to disable debugging support.
-CFLAGS += -g -O0
 
 .PHONY: all clean pack
 
@@ -13,10 +12,11 @@ SRCS = syscall.c \
        stat/fstatat.c stat/fstat.c stat/stat.c \
        io/open.c io/close.c io/read_write.c \
        io/lseek.c io/truncate.c io/ftruncate.c \
-       errno.c \
-       crt/__libc_start_main.c
-
-# TODO: Add sleep.c and puts.c dependency.
+errno.c \
+crt/__libc_start_main.c \
+io/puts.c\
+process/sleep.c \
+process/nanosleep.c
 
 OBJS = $(patsubst %.c,%.o,$(SRCS))
 

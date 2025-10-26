@@ -5,8 +5,15 @@
 #include <fcntl.h>
 #include <errno.h>
 
+#define SYS_fstatat 262
+#define AT_FDCWD -100
+
 int stat(const char *restrict path, struct stat *restrict buf)
 {
-	/* TODO: Implement stat(). */
-	return -1;
+	long ret = syscall(SYS_fstatat, AT_FDCWD, path, buf, 0);
+	if (ret < 0) {
+		errno = -ret;
+		return -1;
+	}
+	return 0;
 }

@@ -4,20 +4,37 @@
 #include <errno.h>
 #include <internal/syscall.h>
 
+#define SYS_mmap 9
+#define SYS_mremap 25
+#define SYS_munmap 11
+
+
 void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 {
-	/* TODO: Implement mmap(). */
-	return MAP_FAILED;
+	long ret = syscall(SYS_mmap, addr, length, prot, flags, fd, offset);
+	if (ret < 0) {
+		errno = -ret;
+		return MAP_FAILED;
+	}
+	return (void *)ret;
 }
 
 void *mremap(void *old_address, size_t old_size, size_t new_size, int flags)
 {
-	/* TODO: Implement mremap(). */
-	return MAP_FAILED;
+    void *ret = (void *)syscall(SYS_mremap, old_address, old_size, new_size, flags, (void *)0);
+    if (ret == MAP_FAILED)
+        return MAP_FAILED;
+    return ret;
 }
+
 
 int munmap(void *addr, size_t length)
 {
-	/* TODO: Implement munmap(). */
-	return -1;
+	long rc = syscall(SYS_munmap, addr, length);
+	if (rc == -1) {
+		errno = -rc;
+		return -1;
+	}
+
+	return 0;
 }

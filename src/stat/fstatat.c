@@ -6,6 +6,10 @@
 #include <internal/syscall.h>
 #include <fcntl.h>
 #include <errno.h>
+#define __NR_statx        332
+#define AT_FDCWD          -100
+#define AT_NO_AUTOMOUNT   0x800
+#define STATX_BASIC_STATS 0x000007ff
 
 #define makedev(x, y) ( \
 		(((x)&0xfffff000ULL) << 32) | \
@@ -42,12 +46,39 @@ struct statx {
 
 int fstatat_statx(int fd, const char *restrict path, struct stat *restrict st, int flag)
 {
-	/* TODO: Implement fstatat_statx(). Use statx and makedev above. */
-	return -1;
+	struct statx statxbuf;
+	int ret;
+
+	/* Call statx syscall */
+	ret = syscall(__NR_statx, fd, path, flag | AT_NO_AUTOMOUNT,
+				  STATX_BASIC_STATS, &statxbuf);
+	if (ret < 0)
+		return ret;
+
+	/* Convert statx data to stat structure */
+	st->st_dev = makedev(statxbuf.stx_dev_major, statxbuf.stx_dev_minor);
+	st->st_ino = statxbuf.stx_ino;
+	st->st_mode = statxbuf.stx_mode;
+	st->st_nlink = statxbuf.stx_nlink;
+	st->st_uid = statxbuf.stx_uid;
+	st->st_gid = statxbuf.stx_gid;
+	st->st_rdev = makedev(statxbuf.stx_rdev_major, statxbuf.stx_rdev_minor);
+	st->st_size = statxbuf.stx_size;
+	st->st_blksize = statxbuf.stx_blksize;
+	st->st_blocks = statxbuf.stx_blocks;
+	st->st_atime = statxbuf.stx_atime.tv_sec;
+	st->st_mtime = statxbuf.stx_mtime.tv_sec;
+	st->st_ctime = statxbuf.stx_ctime.tv_sec;
+
+	return 0;
 }
 
 int fstatat(int fd, const char *restrict path, struct stat *restrict st, int flag)
 {
-	/* TODO: Implement fstatat(). Use fstatat_statx(). */
-	return -1;
+	int ret = fstatat_statx(fd, path, st, flag);
+	if (ret < 0) {
+		errno = -ret;
+		return -1;
+	}
+	return 0;
 }
